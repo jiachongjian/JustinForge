@@ -220,7 +220,6 @@ L["BNMB_Caption"] = "战网好友密语"
 L["BNMB_MessageSuffix"] = "发来消息"
 L["BNMB_PreviewName"] = "好友备注"
 L["BNMB_UnknownFriend"] = "战网好友"
-L["BNMB_Close"] = "关闭消息提示"
 
 -- 模块23：隐藏宠物右键「释放」项
 L["PetMenuHideRelease_Name"] = "隐藏宠物右键「释放」项"
