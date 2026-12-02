@@ -15,7 +15,6 @@ local select = select
 local type = type
 local pcall = pcall
 local math_floor = math.floor
-local math_pi = math.pi
 local IsSecretValue = _G.issecretvalue or function() return false end
 
 local screenWidth = math_floor(UIParent:GetWidth() or 1920)
@@ -26,7 +25,6 @@ local halfHeight = math_floor(screenHeight / 2)
 local DEFAULT_POS_Y = 260
 local ROUNDED_RECT = "Interface\\AddOns\\JustinForge\\Media\\RoundedRect.tga"
 local BATTLENET_ICON = "Interface\\FriendsFrame\\Battlenet-BattlenetIcon"
-local SOLID_TEXTURE = "Interface\\Buttons\\WHITE8X8"
 
 local module = ns.Module:Register({
     key            = "battleNetMessageBubble",
@@ -65,38 +63,13 @@ local function AddRoundedMask(frame, texture)
 end
 
 local function CreateBubble()
-    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetSize(360, 84)
     frame:SetScale(0.92)
     frame:SetFrameStrata("HIGH")
     frame:SetFrameLevel(80)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    frame:SetBackdrop({
-        bgFile = SOLID_TEXTURE,
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 15,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    frame:SetBackdropColor(0.018, 0.038, 0.075, 0.97)
-    frame:SetBackdropBorderColor(0.32, 0.57, 0.82, 0.95)
-
-    local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-    shadow:SetPoint("TOPLEFT", -7, 7)
-    shadow:SetPoint("BOTTOMRIGHT", 7, -7)
-    shadow:SetColorTexture(0, 0, 0, 0.55)
-
-    local tailBorder = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
-    tailBorder:SetSize(18, 18)
-    tailBorder:SetPoint("CENTER", frame, "BOTTOM", 0, -3)
-    tailBorder:SetColorTexture(0.32, 0.57, 0.82, 0.95)
-    tailBorder:SetRotation(math_pi / 4)
-
-    local tail = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-    tail:SetSize(13, 13)
-    tail:SetPoint("CENTER", tailBorder, "CENTER")
-    tail:SetColorTexture(0.018, 0.038, 0.075, 0.97)
-    tail:SetRotation(math_pi / 4)
 
     local accent = frame:CreateTexture(nil, "ARTWORK")
     accent:SetHeight(1)
@@ -149,10 +122,6 @@ local function CreateBubble()
     close:SetSize(25, 25)
     close:SetPoint("TOPRIGHT", 3, 3)
     close:SetFrameLevel(frame:GetFrameLevel() + 10)
-    local closeHighlight = close:GetHighlightTexture()
-    if closeHighlight then
-        closeHighlight:SetAlpha(0)
-    end
     close:SetScript("OnClick", function()
         HideBubble()
     end)

@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: JustinForge
 ## Notes: 实用功能合集
 ## Author: JustinChia
@@ -11,7 +11,7 @@
 ## X-WoW-Version: 至暗之夜
 
 # TOC 文件说明：
-# - Interface: 120105 对应魔兽世界正式服《至暗之夜》12.1.5（格式：主版本*10000 + 次版本*100 + 补丁号）
+# - Interface: 120107 对应魔兽世界正式服《至暗之夜》12.1.7（格式：主版本*10000 + 次版本*100 + 补丁号）
 #   必须写正式服当前真实版本号：CurseForge 按 TOC 的 Interface 号标记文件兼容的游戏版本，
 #   写成未上线版本（如尚未上线的小版本号）会导致 CF 客户端判定"不兼容"无法安装；小补丁上线后更新此号重新发版
 # - SavedVariables: JustinForgeDB 声明持久化变量，退出游戏时由客户端自动保存到 WTF/Account/.../SavedVariables/JustinForge.lua
