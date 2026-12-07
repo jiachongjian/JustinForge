@@ -25,6 +25,7 @@ local halfHeight = math_floor(screenHeight / 2)
 local DEFAULT_POS_Y = 260
 local ROUNDED_RECT = "Interface\\AddOns\\JustinForge\\Media\\RoundedRect.tga"
 local BATTLENET_ICON = "Interface\\FriendsFrame\\Battlenet-BattlenetIcon"
+local SOLID_TEXTURE = "Interface\\Buttons\\WHITE8X8"
 
 local module = ns.Module:Register({
     key            = "battleNetMessageBubble",
@@ -63,13 +64,26 @@ local function AddRoundedMask(frame, texture)
 end
 
 local function CreateBubble()
-    local frame = CreateFrame("Frame", nil, UIParent)
+    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     frame:SetSize(360, 84)
     frame:SetScale(0.92)
     frame:SetFrameStrata("HIGH")
     frame:SetFrameLevel(80)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
+    frame:SetBackdrop({
+        bgFile = SOLID_TEXTURE,
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        edgeSize = 15,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    frame:SetBackdropColor(0.018, 0.038, 0.075, 0.97)
+    frame:SetBackdropBorderColor(0.32, 0.57, 0.82, 0.95)
+
+    local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    shadow:SetPoint("TOPLEFT", -7, 7)
+    shadow:SetPoint("BOTTOMRIGHT", 7, -7)
+    shadow:SetColorTexture(0, 0, 0, 0.55)
 
     local accent = frame:CreateTexture(nil, "ARTWORK")
     accent:SetHeight(1)
