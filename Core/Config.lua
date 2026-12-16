@@ -71,7 +71,7 @@ ns.Config = {}
 local CATEGORY_LAYOUT = {
     { nameKey = "Category_General", keys = {
         "macroEnhance", "mapCenter", "merchantExpand",
-        "quickFocus", "hideCrafter", "teleportUnequip", "chatHideLearn",
+        "quickFocus", "hideCrafter", "hideEventButtons", "teleportUnequip", "chatHideLearn",
         "druidFlightForm", "achievementIncomplete", "lootStackDirection",
         "friendsListEnhance",
         -- 隐藏宠物右键菜单「释放」项

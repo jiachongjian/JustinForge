@@ -47,6 +47,7 @@ local defaults = {
         -- 功能11/14：鼠标提示扩展（合并大秘境信息+团本进度+人物提示增强）
         tooltipEnhance  = { enabled = true },
         hideCrafter     = { enabled = true },  -- 功能12：隐藏制造业制造者
+        hideEventButtons = { enabled = true }, -- 功能25：隐藏小地图和 Esc 菜单活动按钮
         quickFocus      = { enabled = true },  -- 功能13：快速设置焦点目标
         achievementUiFix = { enabled = true }, -- 功能15：成就对比界面报错修复
         achievementIncomplete = { enabled = true }, -- 功能16：成就界面默认未完成

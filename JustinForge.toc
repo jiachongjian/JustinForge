@@ -39,6 +39,7 @@ Modules\ChatChannelBar.lua
 Modules\CharacterStats.lua
 Modules\TooltipEnhance.lua
 Modules\HideCrafter.lua
+Modules\HideEventButtons.lua
 Modules\QuickFocus.lua
 Modules\AchievementUiFix.lua
 Modules\AchievementIncomplete.lua

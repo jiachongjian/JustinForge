@@ -119,6 +119,10 @@ L["TE_TargetTarget"] = "目标的目标"
 L["HideCrafter_Name"] = "隐藏制造业制造者"
 L["HideCrafter_Desc"] = "在装备鼠标提示中隐藏制造业装备上的绿色「<制造者名字>」署名行。"
 
+-- 模块25：隐藏活动按钮
+L["HideEventButtons_Name"] = "隐藏活动按钮"
+L["HideEventButtons_Desc"] = "隐藏小地图中的活动按钮，以及 Esc 系统菜单中的活动入口；取消勾选后按游戏内活动状态恢复显示。"
+
 -- 模块13：快速设置焦点目标
 L["QuickFocus_Name"] = "快速设置焦点目标"
 L["QuickFocus_Desc"] = "按住 Shift 并用左键点击场景中的单位、暴雪默认头像/小队/团队框体，或 EllesmereUI 单位框体/小队/团队框体，将其设为焦点。自动适配 EllesmereUI 的框体来源设置。禁用后自动还原框体属性。不支持姓名板。"
