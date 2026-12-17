@@ -8,9 +8,10 @@
 -- 刷新函数，让客户端根据活动状态决定是否恢复显示。
 --
 -- Esc 菜单没有固定的活动按钮字段，而是在 InitButtons 中根据
--- C_ExternalEventURL.HasURL() 动态创建。包装 InitButtons，仅在执行原生
--- 构建期间让该查询返回 false，使活动按钮和对应分节均不参与布局，避免
--- 留下空位。查询函数在构建结束后立即恢复，不影响其它插件或点击逻辑。
+-- C_ExternalEventURL.HasURL() 动态创建。使用 hooksecurefunc 在原生构建后
+-- 隐藏活动按钮及新内容标记，并清除下一个按钮的分节间距。
+-- 不替换 InitButtons / HasURL，也不主动调用 InitButtons 重建菜单，避免
+-- 原生创建的 OnClick 闭包被插件污染，导致登出、退出等受保护回调被禁用。
 -- ============================================================
 
 local addonName, ns = ...
@@ -32,12 +33,13 @@ local minimapRefreshHook
 local originalMinimapRefresh
 
 local gameMenuFrame
-local gameMenuInitHook
-local originalGameMenuInit
-
-local function NoExternalEventURL()
-    return false
-end
+local gameMenuHooked = false
+local hiddenExternalEventButton
+local externalEventButtonShown
+local newExternalEventFrame
+local newExternalEventFrameShown
+local sectionButton
+local sectionButtonTopPadding
 
 -- ------------------------------------------------------------
 -- 小地图活动按钮
@@ -93,11 +95,73 @@ end
 -- ------------------------------------------------------------
 -- Esc 系统菜单活动按钮
 -- ------------------------------------------------------------
-local function RefreshVisibleGameMenu(frame)
+local function ClearGameMenuFilterState()
+    hiddenExternalEventButton = nil
+    externalEventButtonShown = nil
+    newExternalEventFrame = nil
+    newExternalEventFrameShown = nil
+    sectionButton = nil
+    sectionButtonTopPadding = nil
+end
+
+local function RestoreGameMenuFilter()
+    if hiddenExternalEventButton then
+        hiddenExternalEventButton:SetShown(externalEventButtonShown)
+    end
+    if newExternalEventFrame then
+        newExternalEventFrame:SetShown(newExternalEventFrameShown)
+    end
+    if sectionButton then
+        sectionButton.topPadding = sectionButtonTopPadding
+    end
+    ClearGameMenuFilterState()
+end
+
+-- 原生 InitButtons 的后置 Hook：只修改显隐和布局属性，不触碰点击回调。
+local function HideExternalEventButton(frame)
+    -- 原生刚完成重建，旧按钮可能已被池复用，不能直接恢复旧状态。
+    ClearGameMenuFilterState()
+
+    local externalEventText = _G.GAMEMENU_EXTERNALEVENT
+    local buttons = frame.buttons
+    if not externalEventText or type(buttons) ~= "table" then return end
+
+    for index, button in ipairs(buttons) do
+        if button:GetText() == externalEventText then
+            hiddenExternalEventButton = button
+            externalEventButtonShown = button:IsShown()
+            button:Hide()
+
+            local newFrame = frame.NewExternalEventFrame
+            if newFrame then
+                newExternalEventFrame = newFrame
+                newExternalEventFrameShown = newFrame:IsShown()
+                newFrame:Hide()
+            end
+
+            -- AddSection 将间距存放在下一个按钮上；活动入口隐藏后无需保留。
+            local nextButton = buttons[index + 1]
+            if nextButton and nextButton.topPadding ~= nil then
+                sectionButton = nextButton
+                sectionButtonTopPadding = nextButton.topPadding
+                nextButton.topPadding = nil
+            end
+            return
+        end
+    end
+end
+
+local function OnGameMenuInitButtons(frame)
+    if module.enabled then
+        HideExternalEventButton(frame)
+    else
+        ClearGameMenuFilterState()
+    end
+end
+
+local function LayoutVisibleGameMenu(frame)
     if not frame or not frame:IsShown() then return end
 
-    frame:InitButtons()
-    -- 与原生 GameMenuFrameMixin:OnShow 一致，在重建按钮后重新布局。
     local layoutMixin = _G.LayoutMixin
     if layoutMixin and type(layoutMixin.OnShow) == "function" then
         layoutMixin.OnShow(frame)
@@ -110,48 +174,23 @@ local function HookGameMenu()
         return false
     end
 
-    if gameMenuFrame == frame and frame.InitButtons == gameMenuInitHook then
-        RefreshVisibleGameMenu(frame)
-        return true
+    -- 重复启用或重复事件只重刷显隐，hooksecurefunc 本身仅安装一次。
+    RestoreGameMenuFilter()
+    if not gameMenuHooked or gameMenuFrame ~= frame then
+        gameMenuFrame = frame
+        hooksecurefunc(frame, "InitButtons", OnGameMenuInitButtons)
+        gameMenuHooked = true
     end
-
-    local originalInitButtons = frame.InitButtons
-    local function InitButtonsWithoutEvent(self, ...)
-        if not module.enabled then
-            return originalInitButtons(self, ...)
-        end
-
-        local externalEventURL = _G.C_ExternalEventURL
-        if type(externalEventURL) ~= "table" or type(externalEventURL.HasURL) ~= "function" then
-            return originalInitButtons(self, ...)
-        end
-
-        -- 原生函数无返回且不会 yield；即使构建出错也必须先恢复 API。
-        local originalHasURL = externalEventURL.HasURL
-        externalEventURL.HasURL = NoExternalEventURL
-        local ok, err = pcall(originalInitButtons, self, ...)
-        externalEventURL.HasURL = originalHasURL
-        if not ok then
-            error(err, 0)
-        end
+    if module.enabled then
+        HideExternalEventButton(frame)
     end
-
-    frame.InitButtons = InitButtonsWithoutEvent
-    gameMenuFrame = frame
-    gameMenuInitHook = InitButtonsWithoutEvent
-    originalGameMenuInit = originalInitButtons
-    RefreshVisibleGameMenu(frame)
+    LayoutVisibleGameMenu(frame)
     return true
 end
 
 local function RestoreGameMenu()
-    local frame = gameMenuFrame
-    if not frame then return end
-
-    if frame.InitButtons == gameMenuInitHook then
-        frame.InitButtons = originalGameMenuInit
-    end
-    RefreshVisibleGameMenu(frame)
+    RestoreGameMenuFilter()
+    LayoutVisibleGameMenu(gameMenuFrame)
 end
 
 local function ApplyHooks()
