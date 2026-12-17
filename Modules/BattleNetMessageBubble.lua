@@ -1,8 +1,8 @@
 -- ============================================================
 -- JustinForge 模块24: 战网好友消息气泡 (BattleNetMessageBubble.lua)
 -- ============================================================
--- 收到战网好友密语时显示常驻气泡，优先使用好友备注作为显示名。
--- 气泡只能通过右上角关闭按钮手动关闭，新密语会更新当前气泡内容。
+-- 收到战网好友密语时显示常驻气泡，优先使用好友备注作为显示名，并展示单行消息正文。
+-- 过长正文按可用宽度以...省略；新密语会更新当前气泡，右上角按钮可手动关闭。
 -- 设置页支持坐标调整及预览/取消预览，预览与真实提示共用相同样式。
 -- ============================================================
 
@@ -23,9 +23,16 @@ local halfWidth = math_floor(screenWidth / 2)
 local halfHeight = math_floor(screenHeight / 2)
 
 local DEFAULT_POS_Y = 260
-local ROUNDED_RECT = "Interface\\AddOns\\JustinForge\\Media\\RoundedRect.tga"
+local BUBBLE_WIDTH = 280
+local BUBBLE_HEIGHT = 64
+local CONTENT_LEFT = 50
+local CONTENT_RIGHT = 12
+local MESSAGE_WIDTH = BUBBLE_WIDTH - CONTENT_LEFT - CONTENT_RIGHT
+local TRUNCATED_SUFFIX = "..."
 local BATTLENET_ICON = "Interface\\FriendsFrame\\Battlenet-BattlenetIcon"
-local SOLID_TEXTURE = "Interface\\Buttons\\WHITE8X8"
+local string_byte = string.byte
+local string_find = string.find
+local string_sub = string.sub
 
 local module = ns.Module:Register({
     key            = "battleNetMessageBubble",
@@ -56,85 +63,66 @@ local function ApplyPosition()
     bubble:SetPoint("CENTER", UIParent, "CENTER", GetOption("posX") or 0, GetOption("posY") or DEFAULT_POS_Y)
 end
 
-local function AddRoundedMask(frame, texture)
-    local mask = frame:CreateMaskTexture()
-    mask:SetTexture(ROUNDED_RECT)
-    mask:SetAllPoints(texture)
-    texture:AddMaskTexture(mask)
-end
-
 local function CreateBubble()
     local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    frame:SetSize(360, 84)
-    frame:SetScale(0.92)
+    frame:SetSize(BUBBLE_WIDTH, BUBBLE_HEIGHT)
     frame:SetFrameStrata("HIGH")
     frame:SetFrameLevel(80)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    frame:SetBackdrop({
-        bgFile = SOLID_TEXTURE,
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 15,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    frame:SetBackdropColor(0.018, 0.038, 0.075, 0.97)
-    frame:SetBackdropBorderColor(0.32, 0.57, 0.82, 0.95)
-
-    local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-    shadow:SetPoint("TOPLEFT", -7, 7)
-    shadow:SetPoint("BOTTOMRIGHT", 7, -7)
-    shadow:SetColorTexture(0, 0, 0, 0.55)
-
-    local accent = frame:CreateTexture(nil, "ARTWORK")
-    accent:SetHeight(1)
-    accent:SetPoint("TOPLEFT", 13, -5)
-    accent:SetPoint("TOPRIGHT", -13, -5)
-    accent:SetColorTexture(0.25, 0.62, 1, 0.85)
+    frame:SetBackdrop(BACKDROP_TOAST_12_12)
 
     local iconBorder = frame:CreateTexture(nil, "BACKGROUND")
-    iconBorder:SetSize(46, 46)
-    iconBorder:SetPoint("LEFT", 18, -2)
-    iconBorder:SetColorTexture(0.19, 0.48, 0.78, 1)
-    AddRoundedMask(frame, iconBorder)
+    iconBorder:SetSize(40, 40)
+    iconBorder:SetPoint("TOPLEFT", 4, -12)
+    iconBorder:SetColorTexture(0.02, 0.20, 0.36, 1)
 
     local icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(38, 38)
     icon:SetPoint("CENTER", iconBorder, "CENTER")
     icon:SetTexture(BATTLENET_ICON)
-    AddRoundedMask(frame, icon)
-
-    local caption = frame:CreateFontString(nil, "OVERLAY")
-    caption:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
-    caption:SetPoint("TOPLEFT", 72, -14)
-    caption:SetText(L["BNMB_Caption"])
-    caption:SetTextColor(0.55, 0.69, 0.84, 1)
-    caption:SetShadowColor(0, 0, 0, 0.9)
-    caption:SetShadowOffset(1, -1)
 
     local suffix = frame:CreateFontString(nil, "OVERLAY")
-    suffix:SetFont(STANDARD_TEXT_FONT, 16, "OUTLINE")
-    suffix:SetPoint("RIGHT", frame, "RIGHT", -25, -10)
+    suffix:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
+    suffix:SetHeight(16)
+    suffix:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -25, -12)
     suffix:SetText(L["BNMB_MessageSuffix"])
-    suffix:SetTextColor(0.93, 0.96, 1, 1)
+    suffix:SetTextColor(0.55, 0.59, 0.62, 1)
+    suffix:SetJustifyV("MIDDLE")
     suffix:SetShadowColor(0, 0, 0, 0.9)
     suffix:SetShadowOffset(1, -1)
 
     local name = frame:CreateFontString(nil, "OVERLAY")
-    name:SetFont(STANDARD_TEXT_FONT, 16, "OUTLINE")
-    name:SetHeight(22)
-    name:SetPoint("LEFT", frame, "LEFT", 72, -10)
-    name:SetPoint("RIGHT", suffix, "LEFT", -6, 0)
+    name:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    name:SetHeight(16)
+    name:SetPoint("TOPLEFT", frame, "TOPLEFT", CONTENT_LEFT, -12)
+    name:SetPoint("RIGHT", suffix, "LEFT", -4, 0)
     name:SetJustifyH("LEFT")
+    name:SetJustifyV("MIDDLE")
     name:SetMaxLines(1)
     name:SetWordWrap(false)
-    name:SetTextColor(0.32, 0.74, 1, 1)
+    name:SetTextColor(0.51, 0.77, 1, 1)
     name:SetShadowColor(0, 0, 0, 0.9)
     name:SetShadowOffset(1, -1)
     frame.name = name
 
+    local message = frame:CreateFontString(nil, "OVERLAY")
+    message:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
+    message:SetHeight(16)
+    message:SetPoint("TOPLEFT", frame, "TOPLEFT", CONTENT_LEFT, -34)
+    message:SetWidth(MESSAGE_WIDTH)
+    message:SetJustifyH("LEFT")
+    message:SetJustifyV("MIDDLE")
+    message:SetMaxLines(1)
+    message:SetWordWrap(false)
+    message:SetTextColor(0.89, 0.90, 0.91, 1)
+    message:SetShadowColor(0, 0, 0, 0.9)
+    message:SetShadowOffset(1, -1)
+    frame.message = message
+
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetSize(25, 25)
-    close:SetPoint("TOPRIGHT", 3, 3)
+    close:SetSize(20, 20)
+    close:SetPoint("TOPRIGHT", -3, -3)
     close:SetFrameLevel(frame:GetFrameLevel() + 10)
     close:SetScript("OnClick", function()
         HideBubble()
@@ -144,7 +132,7 @@ local function CreateBubble()
     local alpha = fadeIn:CreateAnimation("Alpha")
     alpha:SetFromAlpha(0)
     alpha:SetToAlpha(1)
-    alpha:SetDuration(0.18)
+    alpha:SetDuration(0.2)
     alpha:SetSmoothing("OUT")
     fadeIn:SetScript("OnFinished", function()
         frame:SetAlpha(1)
@@ -171,19 +159,73 @@ HideBubble = function()
     bubble:Hide()
 end
 
-local function ShowBubble(displayName, isPreview)
+local function IsNonEmptyText(value)
+    if IsSecretValue(value) then return true end
+    return type(value) == "string" and value ~= ""
+end
+
+local function SetMessageText(fontString, text)
+    if not IsNonEmptyText(text) then
+        fontString:SetText("")
+        return
+    end
+
+    fontString:SetText(text)
+    if IsSecretValue(text) or type(text) ~= "string" then return end
+    if fontString:GetStringWidth() <= MESSAGE_WIDTH then return end
+
+    if string_find(text, "|", 1, true) then
+        if type(StripHyperlinks) ~= "function" then return end
+        local ok, stripped = pcall(StripHyperlinks, text, false, false)
+        if not ok or type(stripped) ~= "string" then return end
+        text = stripped
+        fontString:SetText(text)
+        if fontString:GetStringWidth() <= MESSAGE_WIDTH then return end
+    end
+
+    -- 按 UTF-8 字符边界二分，避免截断中文等多字节字符。
+    local boundaries = { 0 }
+    local offset = 1
+    local textLength = #text
+    while offset <= textLength do
+        local byte = string_byte(text, offset)
+        local step = 1
+        if byte >= 0xF0 then
+            step = 4
+        elseif byte >= 0xE0 then
+            step = 3
+        elseif byte >= 0xC0 then
+            step = 2
+        end
+        offset = offset + step
+        boundaries[#boundaries + 1] = offset - 1
+    end
+
+    local low, high = 1, #boundaries
+    local bestText = TRUNCATED_SUFFIX
+    while low <= high do
+        local middle = math_floor((low + high) / 2)
+        local candidate = string_sub(text, 1, boundaries[middle]) .. TRUNCATED_SUFFIX
+        fontString:SetText(candidate)
+        if fontString:GetStringWidth() <= MESSAGE_WIDTH then
+            bestText = candidate
+            low = middle + 1
+        else
+            high = middle - 1
+        end
+    end
+    fontString:SetText(bestText)
+end
+
+local function ShowBubble(displayName, message, isPreview)
     local frame = EnsureBubble()
     previewing = isPreview and true or false
     frame.name:SetText(displayName)
+    SetMessageText(frame.message, message)
     frame.fadeIn:Stop()
     frame:SetAlpha(0)
     frame:Show()
     frame.fadeIn:Play()
-end
-
-local function IsNonEmptyText(value)
-    if IsSecretValue(value) then return true end
-    return type(value) == "string" and value ~= ""
 end
 
 local function ResolveDisplayName(sender, accountID)
@@ -220,7 +262,7 @@ local function ResolveDisplayName(sender, accountID)
 end
 
 local function StartPreview()
-    ShowBubble(L["BNMB_PreviewName"], true)
+    ShowBubble(L["BNMB_PreviewName"], L["BNMB_PreviewMessage"], true)
 end
 
 local function StopPreview()
@@ -231,9 +273,10 @@ end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
     if event ~= "CHAT_MSG_BN_WHISPER" or not module.enabled then return end
+    local message = select(1, ...)
     local sender = select(2, ...)
     local accountID = select(13, ...)
-    ShowBubble(ResolveDisplayName(sender, accountID), false)
+    ShowBubble(ResolveDisplayName(sender, accountID), message, false)
 end)
 
 function module:OnEnable()
